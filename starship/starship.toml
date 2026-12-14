@@ -1,0 +1,164 @@
+add_newline = false
+
+# Keep prompt snappy. Slow git data must be cached or disabled, not waited on.
+command_timeout = 400
+
+format = """
+$status${custom.commit_age}$git_commit${custom.git_message}${custom.commit_author}${custom.commit_added}${custom.commit_deleted}${custom.commit_files}
+$sudo$username [❯](bright-black) $directory $git_branch$git_status${custom.ahead_behind}$git_state${custom.wt_added}${custom.wt_deleted}${custom.wt_changed}${custom.stash_count}${custom.branch_commits}$character
+"""
+
+[username]
+format = "[$user]($style)"
+style_user = "bold red"
+style_root = "bold red"
+show_always = true
+
+[directory]
+style = "bold cyan"
+truncation_length = 4
+format = "[$path]($style)[$read_only]($read_only_style)"
+
+[git_status]
+style = "#FFD700"
+format = '([$all_status$ahead_behind]($style)) '
+
+# Symboles personnalisés :
+conflicted = "»"      # conflits (défaut : ≡)
+deleted = "-"         # supprimés
+renamed = ""          # renommés (masqué, apparaît comme D+?)
+staged = "+"          # stagés
+modified = "!"        # modifiés (non stagés)
+untracked = "?"       # non suivis
+ahead = ""           # en avance
+behind = ""          # en retard
+diverged = ""        # divergente
+stashed = ""          # stashed
+
+[git_state]
+format = "[$state\\($progress_current/$progress_total\\)]($style) "
+style = "bold blink yellow"
+
+[git_commit]
+commit_hash_length = 10
+format = "[$hash]($style) "
+style = "#d7d7d7"
+tag_symbol = ""
+only_detached = false
+
+[git_metrics]
+format = "([+$added]($added_style))([-$deleted]($deleted_style))"
+added_style = "bold green"
+deleted_style = "bold red"
+disabled = true
+
+[git_branch]
+symbol = ""
+format = "[❯](bright-black) [$branch](#FF6B35)"
+
+[time]
+disabled = false
+format = "[$time]($style) "
+style = "bright-black"
+time_format = "%H:%M:%S"
+
+[jobs]
+format = "( [&$number]($style))"
+style = "bold red"
+number_threshold = 1
+symbol_threshold = 1
+
+[sudo]
+format = "[*]($style)"
+style = "bold red"
+# lance `sudo -n` a chaque prompt -> lent + warning timeout. Inutile au quotidien.
+disabled = true
+
+[status]
+format = "([$common_meaning$signal_name$maybe_int]($style)\n)"
+style = "bold red"
+disabled = false
+
+[custom.ahead_behind]
+command = "git rev-list --left-right --count HEAD...@{upstream} 2>/dev/null | awk '{a=$1; b=$2; if(a>0&&b>0) printf \"↑%d↓%d\",a,b; else if(a>0) printf \"↑%d\",a; else if(b>0) printf \"↓%d\",b}'"
+when = true
+format = "([$output](#5b9cf6) )"
+
+[custom.stash_count]
+command = "git rev-parse --verify --quiet refs/stash >/dev/null && git stash list 2>/dev/null | wc -l | tr -d ' '"
+when = true
+format = "([≣$output](#5a9e9e) )"
+
+[custom.commit_age]
+command = "git log -1 --format='%cr' 2>/dev/null | sed 's/ ago//'"
+when = true
+format = "[$output](bright-black) "
+
+[custom.git_message]
+command = '''
+git log -1 --pretty=%s 2>/dev/null
+'''
+when = true
+format = "[$output](#d7d7d7) "
+
+[custom.commit_author]
+command = "git log -1 --format='%an' 2>/dev/null"
+when = "ae=$(git log -1 --format='%ae' 2>/dev/null); [ -n \"$ae\" ] && [ \"$ae\" != \"$(git config user.email)\" ]"
+format = "[<$output>](bright-black) "
+
+[custom.commit_added]
+command = "git diff HEAD^1 HEAD --numstat 2>/dev/null | awk 'NF{ins+=$1} END{if(ins>0) printf \"+%d\", ins}'"
+when = true
+format = "([$output](#5a9e5a))"
+
+[custom.commit_deleted]
+command = "git diff HEAD^1 HEAD --numstat 2>/dev/null | awk 'NF{del+=$2} END{if(del>0) printf \"-%d\", del}'"
+when = true
+format = "([$output](#9e5a5a))"
+
+[custom.commit_files]
+command = "git diff HEAD^1 HEAD --numstat 2>/dev/null | awk 'NF{f++} END{if(f) printf \"~%d\", f}'"
+when = true
+format = "([$output](#9e7a3a) )"
+
+[custom.clickup]
+command = "bash ~/.config/starship-clickup.sh"
+when = "git rev-parse --abbrev-ref HEAD 2>/dev/null | sed 's|.*/||' | grep -qE '^[0-9][a-z0-9]{6,}'"
+format = "([❯](bright-black) $output )"
+
+[custom.branch_commits]
+command = "sh ~/.config/starship-branch-commits.sh"
+when = true
+format = "([↟$output](#3a5a9e) )"
+
+# Diff de travail vs HEAD, comme la statusline : +ins -del ~fichiers
+[custom.wt_added]
+command = "git diff --shortstat HEAD 2>/dev/null | grep -o '[0-9]* insertion' | grep -o '[0-9]*'"
+when = true
+format = "([+$output](bold green))"
+
+[custom.wt_deleted]
+command = "git diff --shortstat HEAD 2>/dev/null | grep -o '[0-9]* deletion' | grep -o '[0-9]*'"
+when = true
+format = "([-$output](bold red))"
+
+[custom.wt_changed]
+command = "n=$(git status --porcelain 2>/dev/null | grep -c .); [ \"$n\" -gt 0 ] && printf '%s' \"$n\""
+when = true
+format = "([~$output](#FFD700) )"
+
+[shell]
+disabled = true
+
+[custom.shell_name]
+command = "basename $0 | sed 's/^-//'"
+when = "true"
+format = "([$output](bright-black))"
+
+[fill]
+symbol = " "
+
+[character]
+success_symbol = "[❯](bold green)"
+error_symbol = "[❯](bold red)"
+vimcmd_symbol = "[❮](bold green)"
