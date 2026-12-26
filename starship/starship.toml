@@ -123,7 +123,7 @@ format = "([$output](#9e7a3a) )"
 
 [custom.clickup]
 command = "bash ~/.config/starship-clickup.sh"
-when = "git rev-parse --abbrev-ref HEAD 2>/dev/null | sed 's|.*/||' | grep -qE '^[0-9][a-z0-9]{6,}'"
+when = "git rev-parse --abbrev-ref HEAD 2>/dev/null | sed 's|.*/||' | grep -qE '^[0-9][a-z0-9]{6,}(-|$)'"
 format = "([❯](bright-black) $output )"
 
 [custom.branch_commits]
